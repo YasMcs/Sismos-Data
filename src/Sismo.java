@@ -1,3 +1,4 @@
+package src;
 public class Sismo {
     String fecha, hora, localizacion, estado, municipio;
     double magnitud, latitud, longitud;
