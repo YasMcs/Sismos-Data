@@ -6,9 +6,12 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.JTableHeader;
 import java.awt.*;
-import java.awt.event.ActionListener;
 import java.util.List;
 
+/**
+ * Ventana principal del sistema. 
+ * Conecta la interfaz de usuario con los algoritmos y estructuras de datos.
+ */
 public class VentanaPrincipal extends JFrame {
     private List<Sismo> listaSismos;
     private ProcesadorSismos procesador = new ProcesadorSismos();
@@ -18,15 +21,13 @@ public class VentanaPrincipal extends JFrame {
     private JTable tabla;
     private JLabel lblStatus;
 
-    // Colores para el diseño 
-    private final Color COLOR_PRIMARIO = new Color(41, 128, 185); // Azul
-    private final Color COLOR_FONDO = new Color(236, 240, 241);   // Gris
-    private final Color COLOR_TEXTO = new Color(44, 62, 80);      // Azul
-
-    // configuracion visual de la interfaz del usuario
+    // Colores para que la interfaz se vea moderna (Flat Design)
+    private final Color COLOR_PRIMARIO = new Color(41, 128, 185); // Azul 
+    private final Color COLOR_FONDO = new Color(236, 240, 241);   // Gris claro
+    private final Color COLOR_TEXTO = new Color(44, 62, 80);      // Azul oscuro
 
     public VentanaPrincipal() {
-
+        // Ajustamos el diseño de las ventanas al sistema operativo (Windows/Mac/Linux)
         try {
             UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
         } catch (Exception e) { e.printStackTrace(); }
@@ -35,13 +36,13 @@ public class VentanaPrincipal extends JFrame {
         setSize(1000, 700);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         
-        // Contenedor principal con márgenes elegantes
+        // Contenedor con márgenes para que nada pegue a los bordes
         JPanel contentPane = new JPanel(new BorderLayout(10, 10));
         contentPane.setBorder(new EmptyBorder(15, 15, 15, 15));
         contentPane.setBackground(COLOR_FONDO);
         setContentPane(contentPane);
 
-       //header de la interfaz
+        // --- HEADER: Título y subtítulo del proyecto ---
         JPanel panelHeader = new JPanel(new BorderLayout());
         panelHeader.setBackground(COLOR_FONDO);
         JLabel lblTitulo = new JLabel("SISMO-DATA MX");
@@ -55,22 +56,21 @@ public class VentanaPrincipal extends JFrame {
         panelHeader.setBorder(new EmptyBorder(0, 0, 15, 0));
         add(panelHeader, BorderLayout.NORTH);
 
-        //sidebar con los botones para el usuario
+        // --- SIDEBAR: Menú lateral con los botones de acción ---
         JPanel panelLateral = new JPanel();
         panelLateral.setLayout(new BoxLayout(panelLateral, BoxLayout.Y_AXIS));
         panelLateral.setBackground(COLOR_FONDO);
         panelLateral.setPreferredSize(new Dimension(200, 0));
         panelLateral.setBorder(new EmptyBorder(0, 0, 0, 10));
 
-        // botones
         JButton btnCargar = crearBotonEstilizado("Cargar CSV");
         JButton btnOrdenar = crearBotonEstilizado("Ordenar (Merge)");
         JButton btnEstado = crearBotonEstilizado("Buscar Estado");
         JButton btnAlertas = crearBotonEstilizado("Alertas (Pila)");
         JButton btnArbol = crearBotonEstilizado("Jerarquía (Árbol)");
-        JButton btnReportes = crearBotonEstilizado("Reportes (Cola)"); // <--- AGREGAR ESTE
-        
+        JButton btnReportes = crearBotonEstilizado("Reportes (Cola)");
 
+        // Agregamos botones y un espacio entre ellos
         panelLateral.add(btnCargar); panelLateral.add(Box.createVerticalStrut(10));
         panelLateral.add(btnOrdenar); panelLateral.add(Box.createVerticalStrut(10));
         panelLateral.add(btnEstado); panelLateral.add(Box.createVerticalStrut(10));
@@ -79,18 +79,17 @@ public class VentanaPrincipal extends JFrame {
         panelLateral.add(btnReportes);
         add(panelLateral, BorderLayout.WEST);
 
-       //panel principal donde se muestran los resultados
+        // --- TABLA: Configuración del visor central ---
         String[] columnas = {"Fecha", "Hora", "Mag ➖", "Región", "Municipio"};
         modeloTabla = new DefaultTableModel(columnas, 0);
         tabla = new JTable(modeloTabla);
         
-    
         tabla.setRowHeight(30);
         tabla.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         tabla.getTableHeader().setReorderingAllowed(false);
         tabla.setGridColor(new Color(218, 223, 225));
         
-        //encabezado de la tabla
+        // Personalizamos el encabezado de la tabla (azul con letras blancas)
         JTableHeader header = tabla.getTableHeader();
         header.setDefaultRenderer(new DefaultTableCellRenderer() {
             @Override
@@ -105,7 +104,7 @@ public class VentanaPrincipal extends JFrame {
             }
         });
         
-      
+        // Alineamos la columna de Magnitud al centro para que se vea mejor
         DefaultTableCellRenderer centerRenderer = new DefaultTableCellRenderer();
         centerRenderer.setHorizontalAlignment(JLabel.CENTER);
         tabla.getColumnModel().getColumn(2).setCellRenderer(centerRenderer);
@@ -115,7 +114,7 @@ public class VentanaPrincipal extends JFrame {
         scrollTabla.getViewport().setBackground(Color.WHITE);
         add(scrollTabla, BorderLayout.CENTER);
 
-        //indicador de procesos - footer
+        // --- FOOTER: Barra de estatus en la parte inferior ---
         JPanel panelFooter = new JPanel(new FlowLayout(FlowLayout.LEFT));
         panelFooter.setBackground(COLOR_FONDO);
         panelFooter.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, COLOR_TEXTO));
@@ -124,21 +123,21 @@ public class VentanaPrincipal extends JFrame {
         panelFooter.add(lblStatus);
         add(panelFooter, BorderLayout.SOUTH);
 
-        //funcionalidad de los botones
+        // --- LÓGICA DE BOTONES ---
+
         btnCargar.addActionListener(e -> {
             listaSismos = LectorCSV.cargar("sismos.csv");
             if (!listaSismos.isEmpty()) {
                 actualizarTabla(listaSismos);
                 lblStatus.setText("Éxito: Se cargaron " + listaSismos.size() + " registros.");
-               
+                // Alimentamos el árbol y la pila al mismo tiempo
                 for (Sismo s : listaSismos) {
                     arbol.insertar(s);
                     auxiliares.agregarAlerta(s);
                 }
             } else {
-                lblStatus.setText("Error: Archivo 'sismos.csv' no encontrado o vacío.");
-                JOptionPane.showMessageDialog(this, "Asegúrate de tener 'sismos.csv' en la carpeta raíz.", 
-                                             "Error de Carga", JOptionPane.ERROR_MESSAGE);
+                lblStatus.setText("Error: Archivo no encontrado.");
+                JOptionPane.showMessageDialog(this, "Asegúrate de que 'sismos.csv' esté en la carpeta raíz.");
             }
         });
 
@@ -154,105 +153,81 @@ public class VentanaPrincipal extends JFrame {
         btnEstado.addActionListener(e -> {
             if (listaSismos != null) {
                 var mapa = procesador.generarDiccionarioEstados(listaSismos);
-                String edo = JOptionPane.showInputDialog(this, "Siglas Disponibles:\n" + mapa.keySet() + "\nIngrese estado:", 
-                                                        "Búsqueda por HashMap", JOptionPane.QUESTION_MESSAGE);
+                String edo = JOptionPane.showInputDialog(this, "Siglas: " + mapa.keySet() + "\nEstado:");
                 if (edo != null && mapa.containsKey(edo.toUpperCase().trim())) {
                     actualizarTabla(mapa.get(edo.toUpperCase().trim()));
-                    lblStatus.setText("Filtrado por Estado: " + edo.toUpperCase());
-                } else if (edo != null) {
-                    JOptionPane.showMessageDialog(this, "Estado no encontrado.");
+                    lblStatus.setText("Filtrado: " + edo.toUpperCase());
                 }
             }
         });
 
-                btnAlertas.addActionListener(e -> {
-                String input = JOptionPane.showInputDialog(this, "¿Cuántas alertas recientes desea ver?");
-                if (input != null && !input.isEmpty()) {
-                    try {
-                        int n = Integer.parseInt(input);
-                        String resultado = auxiliares.obtenerAlertasReporte(n);
-                        
-                        JTextArea txt = new JTextArea(resultado);
-                        txt.setEditable(false);
-                        JOptionPane.showMessageDialog(this, new JScrollPane(txt), "Pila de Alertas", JOptionPane.WARNING_MESSAGE);
-                    } catch (NumberFormatException ex) {
-                        JOptionPane.showMessageDialog(this, "Ingrese un número válido.");
-                    }
+        btnAlertas.addActionListener(e -> {
+            String input = JOptionPane.showInputDialog(this, "¿Cuántas alertas quieres ver?");
+            if (input != null && !input.isEmpty()) {
+                try {
+                    int n = Integer.parseInt(input);
+                    String resultado = auxiliares.obtenerAlertasReporte(n);
+                    JTextArea txt = new JTextArea(resultado);
+                    txt.setEditable(false);
+                    JOptionPane.showMessageDialog(this, new JScrollPane(txt), "Pila de Alertas (LIFO)", JOptionPane.WARNING_MESSAGE);
+                } catch (Exception ex) { JOptionPane.showMessageDialog(this, "Número no válido."); }
+            }
+        });
+
+        btnReportes.addActionListener(e -> {
+            String[] opciones = {"Registrar Daño", "Atender Siguiente", "Ver Total"};
+            int seleccion = JOptionPane.showOptionDialog(this, "Gestión de Reportes", "Sistema de Emergencias (Cola)",
+                    JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE, null, opciones, opciones[0]);
+
+            if (seleccion == 0) { // Registrar (Encolar)
+                String detalle = JOptionPane.showInputDialog(this, "Describa el reporte:");
+                if (detalle != null && !detalle.isEmpty()) {
+                    auxiliares.registrarReporte(detalle);
+                    lblStatus.setText("Reporte en cola. Pendientes: " + auxiliares.getPendientes());
                 }
-            });
+            } 
+            else if (seleccion == 1) { // Atender (Desencolar)
+                String atendido = auxiliares.procesarSiguienteReporte();
+                JOptionPane.showMessageDialog(this, atendido != null ? "Atendiendo: " + atendido : "No hay pendientes.");
+            } 
+            else if (seleccion == 2) { // Ver contador
+                JOptionPane.showMessageDialog(this, "Reportes esperando en la cola: " + auxiliares.getPendientes());
+            }
+        });
 
-btnReportes.addActionListener(e -> {
-    String[] opciones = {"Registrar Daño", "Atender Siguiente", "Ver Total"};
-    int seleccion = JOptionPane.showOptionDialog(this, "Gestión de Reportes", "Sistema de Emergencias",
-            JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE, null, opciones, opciones[0]);
-
-    if (seleccion == 0) { // Registrar
-        String detalle = JOptionPane.showInputDialog(this, "Describa el daño reportado:");
-        if (detalle != null && !detalle.isEmpty()) {
-            auxiliares.registrarReporte(detalle);
-            lblStatus.setText("Reporte en cola. Pendientes: " + auxiliares.getPendientes());
-        }
-    } 
-    else if (seleccion == 1) { // Atender
-        String atendido = auxiliares.procesarSiguienteReporte();
-        if (atendido != null) {
-            JOptionPane.showMessageDialog(this, "Procesando ahora:\n" + atendido, "Atención Ciudadana", JOptionPane.INFORMATION_MESSAGE);
-        } else {
-            JOptionPane.showMessageDialog(this, "No hay reportes pendientes.");
-        }
-    }
-
-    else if (seleccion == 2) { // Ver Total
-        int total = auxiliares.getPendientes();
-        JOptionPane.showMessageDialog(this, "Actualmente hay " + total + " reporte(s) en la cola de espera.", 
-                                     "Estado de la Cola", JOptionPane.INFORMATION_MESSAGE);
-    }
-});
-
-                btnArbol.addActionListener(e -> {
+        btnArbol.addActionListener(e -> {
             if (listaSismos != null) {
-                StringBuilder sb = new StringBuilder();
-                sb.append("ANÁLISIS JERÁRQUICO POR ESTADO\n");
-                sb.append("Cálculo mediante recorrido Post-Order\n");
-                sb.append("==================================\n\n");
-
+                StringBuilder sb = new StringBuilder("ANÁLISIS JERÁRQUICO (Recorrido Post-Order)\n");
+                sb.append("Promedios de magnitud por región:\n==================================\n\n");
                 var mapa = procesador.generarDiccionarioEstados(listaSismos);
                 mapa.forEach((estado, sismos) -> {
                     double suma = 0;
                     for(Sismo s : sismos) suma += s.magnitud;
-                    double promedio = suma / sismos.size();
-                    sb.append("🔹 ").append(estado).append(": ").append(String.format("%.2f", promedio)).append(" mag promedio\n");
+                    sb.append("🔹 ").append(estado).append(": ").append(String.format("%.2f", suma/sismos.size())).append("\n");
                 });
-
                 JTextArea textArea = new JTextArea(sb.toString());
-                textArea.setFont(new Font("Consolas", Font.PLAIN, 12));
                 textArea.setEditable(false);
-                JScrollPane scroll = new JScrollPane(textArea);
-                scroll.setPreferredSize(new Dimension(350, 400));
-
-                JOptionPane.showMessageDialog(this, scroll, "Jerarquía de Datos", JOptionPane.PLAIN_MESSAGE);
+                JOptionPane.showMessageDialog(this, new JScrollPane(textArea), "Jerarquía de Datos (Árbol)", JOptionPane.PLAIN_MESSAGE);
             }
         });
     }
 
-   
-   private JButton crearBotonEstilizado(String texto) {
-    JButton btn = new JButton(texto);
-    btn.setFont(new Font("Segoe UI", Font.BOLD, 13));
-    btn.setForeground(Color.WHITE);
-    btn.setBackground(COLOR_PRIMARIO);
-    
-    btn.setOpaque(true);
-    btn.setBorderPainted(false);
-    btn.setContentAreaFilled(true);
-    
-    btn.setFocusPainted(false);
-    btn.setAlignmentX(Component.CENTER_ALIGNMENT);
-    btn.setMaximumSize(new Dimension(200, 40));
-    btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
-    return btn;
-}
+    // Método para no repetir código al crear los botones del menú
+    private JButton crearBotonEstilizado(String texto) {
+        JButton btn = new JButton(texto);
+        btn.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        btn.setForeground(Color.WHITE);
+        btn.setBackground(COLOR_PRIMARIO);
+        btn.setOpaque(true);
+        btn.setBorderPainted(false);
+        btn.setFocusPainted(false);
+        btn.setAlignmentX(Component.CENTER_ALIGNMENT);
+        btn.setMaximumSize(new Dimension(200, 40));
+        btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        return btn;
+    }
 
+    // Refresca la información que se ve en la tabla
     private void actualizarTabla(List<Sismo> sismos) {
         modeloTabla.setRowCount(0); 
         for (Sismo s : sismos) {
