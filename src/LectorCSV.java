@@ -4,39 +4,61 @@ import java.io.FileReader;
 import java.util.ArrayList;
 import java.util.List;
 
+
 public class LectorCSV {
     public static List<Sismo> cargar(String ruta) {
         List<Sismo> sismos = new ArrayList<>();
         try (BufferedReader br = new BufferedReader(new FileReader(ruta))) {
             String linea;
-            br.readLine(); // 1. Saltamos el encabezado que me pasaste
+            
+            // Leemos la primera línea (encabezados) y la ignoramos
+            br.readLine(); 
 
             while ((linea = br.readLine()) != null) {
-                // 2. Usamos una expresión regular para que no se confunda con las comas dentro de las comillas
+                // Si la línea está vacía o es solo espacio, saltar
+                if (linea.trim().isEmpty()) continue;
+
+                // Separar por comas respetando las comillas
                 String[] datos = linea.split(",(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)");
 
-                if (datos.length >= 7) {
-                    // Mapeo según tu ejemplo:
-                    // [0] Fecha, [1] Hora, [2] Magnitud, [3] Latitud, [4] Longitud, [5] Profundidad, [6] Localización
-                    
-                    String fecha = datos[0].trim();
-                    String hora = datos[1].trim();
-                    double magnitud = Double.parseDouble(datos[2].trim());
-                    double latitud = Double.parseDouble(datos[3].trim());
-                    double longitud = Double.parseDouble(datos[4].trim());
-                    int profundidad = (int) Double.parseDouble(datos[5].trim()); // A veces viene con decimal
-                    
-                    // Limpiamos las comillas de la localización
-                    String localizacion = datos[6].replace("\"", "").trim();
+                // Validar que tengamos suficientes columnas y que NO sea el encabezado
+                // datos[2] es la Magnitud. Si contiene letras, saltamos la línea.
+                if (datos.length >= 7 && esNumero(datos[2].trim())) {
+                    try {
+                        String fecha = datos[0].trim();
+                        String hora = datos[1].trim();
+                        double magnitud = Double.parseDouble(datos[2].trim());
+                        double latitud = Double.parseDouble(datos[3].trim());
+                        double longitud = Double.parseDouble(datos[4].trim());
+                        
+                        // Profundidad: convertimos a double primero por si trae decimales, luego a int
+                        int profundidad = (int) Double.parseDouble(datos[5].trim());
+                        
+                        // Limpiar comillas de la localización
+                        String localizacion = datos[6].replace("\"", "").trim();
 
-                    // Creamos el objeto Sismo
-                    Sismo s = new Sismo(fecha, hora, magnitud, latitud, longitud, profundidad, localizacion);
-                    sismos.add(s);
+                        Sismo s = new Sismo(fecha, hora, magnitud, latitud, longitud, profundidad, localizacion);
+                        sismos.add(s);
+                    } catch (NumberFormatException e) {
+                        // Si algo falla en una línea específica, la saltamos y seguimos con la otra
+                        continue; 
+                    }
                 }
             }
         } catch (Exception e) {
-            System.out.println("Error al leer datos: " + e.getMessage());
+            System.out.println("Error crítico al leer CSV: " + e.getMessage());
         }
         return sismos;
+    }
+
+    // Función auxiliar para saber si una cadena es un número válido
+    private static boolean esNumero(String str) {
+        if (str == null) return false;
+        try {
+            Double.parseDouble(str);
+            return true;
+        } catch (NumberFormatException e) {
+            return false;
+        }
     }
 }
